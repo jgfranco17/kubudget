@@ -32,7 +32,7 @@ func nsOrDefault(ns string) string {
 // ExitCode returns non-zero if any finding is ERROR severity — for CI gating.
 func ExitCode(findings []Finding) int {
 	for _, f := range findings {
-		if f.Severity == SeverityError {
+		if f.Severity == SeverityHigh {
 			return 1
 		}
 	}

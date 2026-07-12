@@ -7,11 +7,14 @@ import (
 	"syscall"
 
 	"github.com/jgfranco17/dev-tooling-go/logging"
-	"github.com/jgfranco17/kubudget/internal/config"
 	"github.com/jgfranco17/kubudget/internal/fileutils"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
+
+func init() {
+	cobra.EnableTraverseRunHooks = true
+}
 
 type CommandRegistry struct {
 	rootCmd   *cobra.Command
@@ -21,7 +24,6 @@ type CommandRegistry struct {
 // NewCommandRegistry creates a new instance of CommandRegistry
 func NewCommandRegistry(name string, description string, version string) *CommandRegistry {
 	var verbosity int
-	var path string
 
 	root := &cobra.Command{
 		Use:     name,
@@ -43,12 +45,6 @@ func NewCommandRegistry(name string, description string, version string) *Comman
 
 			logger := logging.New(cmd.ErrOrStderr(), level)
 			ctx := logging.AddToContext(cmd.Context(), logger)
-
-			definition, err := config.Load(ctx, path)
-			if err != nil {
-				return err
-			}
-			ctx = config.WithContext(ctx, definition)
 
 			cwd, err := os.Getwd()
 			if err != nil {

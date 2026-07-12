@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 
 	"github.com/jgfranco17/dev-tooling-go/logging"
@@ -16,27 +17,27 @@ func GetValidate() *cobra.Command {
 		Use:   "validate",
 		Short: "Run the validation operations.",
 		Long:  "Validate a manifest according to the configuration.",
-		Args:  cobra.NoArgs,
+		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			logger := logging.FromContext(ctx)
-			ruleChecker := validation.New(ctx)
+			redText := color.New(color.FgRed).Add(color.Bold)
+			greenText := color.New(color.FgGreen).Add(color.Bold)
 
+			ruleChecker := validation.New(ctx)
 			results, err := ruleChecker.Run(ctx, args)
 			if err != nil {
 				return fmt.Errorf("validation failure: %w", err)
 			}
 
-			violationCount := len(results)
+			violationCount := results.Count()
 			if violationCount == 0 {
-				logger.Info("Found no violations for provided manifests")
+				greenText.Fprintln(cmd.OutOrStdout(), "No violations found!")
 				return nil
 			}
 
 			logger.WithField("count", violationCount).Warn("Found violations")
-			for _, violation := range results {
-				_, _ = fmt.Fprintln(cmd.ErrOrStderr(), violation.String())
-			}
+			_, _ = redText.Fprintln(cmd.OutOrStdout(), results.Summary())
 			return nil
 		},
 		SilenceUsage:  true,

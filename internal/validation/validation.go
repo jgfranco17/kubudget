@@ -8,19 +8,23 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-type Checker struct {
+type Enforcer struct {
 	ruleset RuleSet
 }
 
-func New(ctx context.Context) *Checker {
-	checks := RuleSet{}
-	checker := &Checker{
+func New(ctx context.Context) *Enforcer {
+	checks := RuleSet{
+		rules: []Rule{
+			&MissingLimitsRule{},
+		},
+	}
+	checker := &Enforcer{
 		ruleset: checks,
 	}
 	return checker
 }
 
-func (c *Checker) Run(ctx context.Context, paths []string) ([]Finding, error) {
+func (c *Enforcer) Run(ctx context.Context, paths []string) (Report, error) {
 	logger := logging.FromContext(ctx)
 	workspace := fileutils.RootDirFromContext(ctx)
 
@@ -34,13 +38,13 @@ func (c *Checker) Run(ctx context.Context, paths []string) ([]Finding, error) {
 		logger.WithField("path", path).Info("Validating manifest")
 		manifestFile, err := workspace.Open(path)
 		if err != nil {
-			return findings, err
+			return Report{findings: findings}, err
 		}
 		defer manifestFile.Close()
 
 		contents, err := ParseFile(manifestFile)
 		if err != nil {
-			return findings, err
+			return Report{findings: findings}, err
 		}
 		allManifests = append(allManifests, contents...)
 	}
@@ -51,9 +55,9 @@ func (c *Checker) Run(ctx context.Context, paths []string) ([]Finding, error) {
 			"namespace": m.Metadata.Namespace,
 			"name":      m.Metadata.Name,
 		}).Info("Validating manifest")
-		findingFromManifest := c.ruleset.Run(&m)
-		findings = append(findings, findingFromManifest...)
+		findingFromManifest := c.ruleset.Run(ctx, "", &m)
+		findings = append(findings, findingFromManifest.ListAllFindings()...)
 	}
 
-	return findings, nil
+	return Report{findings: findings}, nil
 }
