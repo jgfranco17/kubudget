@@ -21,7 +21,7 @@ type Finding struct {
 // returns zero or more findings. Implementations should be pure/stateless —
 // the runner calls Check once per manifest, in registration order.
 type Rule interface {
-	ID() string
+	Identity() string
 	// Check receives the parsed manifest and, if the Kind has a pod template,
 	// the extracted PodSpec (nil + hasPod=false otherwise). Rules that only
 	// apply to pod-bearing kinds should return early when hasPod is false.

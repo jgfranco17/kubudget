@@ -1,26 +1,43 @@
 package validation
 
-// Container is the minimal container shape rules care about.
-type Container struct {
-	Name     string
-	Image    string
-	Requests map[string]string
-	Limits   map[string]string
-}
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"strings"
 
-// PodSpec is the minimal pod-template shape rules care about, extracted from
-// whatever depth it lives at for a given Kind.
-type PodSpec struct {
-	Containers   []Container
-	NodeSelector map[string]string
-	Tolerations  []map[string]interface{}
-	Affinity     map[string]interface{}
+	"gopkg.in/yaml.v3"
+)
+
+// ParseFile splits a multi-document YAML file (--- separated) and decodes each
+// document into a Manifest. Empty documents and documents with no Kind are skipped.
+func ParseFile(filename string, r io.Reader) ([]Manifest, error) {
+	var manifests []Manifest
+	dec := yaml.NewDecoder(bufio.NewReader(r))
+
+	for i := 0; ; i++ {
+		var m Manifest
+		err := dec.Decode(&m)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return manifests, fmt.Errorf("%s: doc %d: %w", filename, i, err)
+		}
+		if strings.TrimSpace(m.Kind) == "" {
+			continue // blank doc, or a doc that's just comments
+		}
+		m.SourceFile = filename
+		m.DocIndex = i
+		manifests = append(manifests, m)
+	}
+	return manifests, nil
 }
 
 // podSpecPath returns how many ".template.spec" hops separate a Kind's top-level
 // spec from the actual pod spec. Pod has none; Deployment/StatefulSet/DaemonSet/Job
 // have one; CronJob has two (spec.jobTemplate.spec.template.spec).
-func podTemplateSpec(kind string, spec map[string]interface{}) map[string]interface{} {
+func podTemplateSpec(kind string, spec map[string]any) map[string]any {
 	switch kind {
 	case "Pod":
 		return spec
@@ -45,7 +62,7 @@ func ExtractPodSpec(m *Manifest) (*PodSpec, bool) {
 	if raw == nil {
 		return nil, false
 	}
-	rawContainers, ok := raw["containers"].([]interface{})
+	rawContainers, ok := raw["containers"].([]any)
 	if !ok {
 		return nil, false
 	}
@@ -54,7 +71,7 @@ func ExtractPodSpec(m *Manifest) (*PodSpec, bool) {
 		NodeSelector: stringMap(raw["nodeSelector"]),
 		Affinity:     toMap(raw["affinity"]),
 	}
-	if tols, ok := raw["tolerations"].([]interface{}); ok {
+	if tols, ok := raw["tolerations"].([]any); ok {
 		for _, t := range tols {
 			if tm := toMap(t); tm != nil {
 				ps.Tolerations = append(ps.Tolerations, tm)
@@ -80,9 +97,7 @@ func ExtractPodSpec(m *Manifest) (*PodSpec, bool) {
 	return ps, true
 }
 
-// --- small untyped-map helpers ---
-
-func nestedMap(m map[string]interface{}, path ...string) map[string]interface{} {
+func nestedMap(m map[string]any, path ...string) map[string]any {
 	cur := m
 	for _, key := range path {
 		next := toMap(cur[key])
@@ -94,13 +109,13 @@ func nestedMap(m map[string]interface{}, path ...string) map[string]interface{} 
 	return cur
 }
 
-func toMap(v interface{}) map[string]interface{} {
-	m, _ := v.(map[string]interface{})
+func toMap(v any) map[string]any {
+	m, _ := v.(map[string]any)
 	return m
 }
 
-func stringMap(v interface{}) map[string]string {
-	raw, ok := v.(map[string]interface{})
+func stringMap(v any) map[string]string {
+	raw, ok := v.(map[string]any)
 	if !ok {
 		return nil
 	}
@@ -111,7 +126,7 @@ func stringMap(v interface{}) map[string]string {
 	return out
 }
 
-func asString(v interface{}) string {
+func asString(v any) string {
 	s, _ := v.(string)
 	return s
 }

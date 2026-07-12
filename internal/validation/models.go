@@ -1,12 +1,7 @@
 package validation
 
 import (
-	"bufio"
 	"fmt"
-	"io"
-	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 // Manifest is a raw K8s object: typed envelope fields plus an untyped spec tree.
@@ -29,7 +24,7 @@ type Metadata struct {
 	Labels    map[string]string `yaml:"labels"`
 }
 
-func (m *Manifest) ID() string {
+func (m *Manifest) Identity() string {
 	ns := m.Metadata.Namespace
 	if ns == "" {
 		ns = "default"
@@ -37,27 +32,19 @@ func (m *Manifest) ID() string {
 	return fmt.Sprintf("%s/%s/%s", m.Kind, ns, m.Metadata.Name)
 }
 
-// ParseFile splits a multi-document YAML file (--- separated) and decodes each
-// document into a Manifest. Empty documents and documents with no Kind are skipped.
-func ParseFile(filename string, r io.Reader) ([]*Manifest, error) {
-	var manifests []*Manifest
-	dec := yaml.NewDecoder(bufio.NewReader(r))
+// Container is the minimal container shape rules care about.
+type Container struct {
+	Name     string
+	Image    string
+	Requests map[string]string
+	Limits   map[string]string
+}
 
-	for i := 0; ; i++ {
-		var m Manifest
-		err := dec.Decode(&m)
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return manifests, fmt.Errorf("%s: doc %d: %w", filename, i, err)
-		}
-		if strings.TrimSpace(m.Kind) == "" {
-			continue // blank doc, or a doc that's just comments
-		}
-		m.SourceFile = filename
-		m.DocIndex = i
-		manifests = append(manifests, &m)
-	}
-	return manifests, nil
+// PodSpec is the minimal pod-template shape rules care about, extracted from
+// whatever depth it lives at for a given Kind.
+type PodSpec struct {
+	Containers   []Container
+	NodeSelector map[string]string
+	Tolerations  []map[string]interface{}
+	Affinity     map[string]interface{}
 }
