@@ -38,7 +38,7 @@ func GetValidate() *cobra.Command {
 
 			logger.WithField("count", violationCount).Warn("Found violations")
 			_, _ = redText.Fprintln(cmd.OutOrStdout(), results.Summary())
-			return nil
+			return validation.ViolationErr
 		},
 		SilenceUsage:  true,
 		SilenceErrors: true,

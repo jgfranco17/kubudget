@@ -39,5 +39,6 @@ func main() {
 
 	if err := command.Execute(); err != nil {
 		log.Error(err.Error())
+		os.Exit(1)
 	}
 }

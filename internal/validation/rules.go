@@ -84,7 +84,7 @@ func (f Report) Summary() string {
 	return summary.String()
 }
 
-var ViolationErr error = errors.New("kubudget validation err")
+var ViolationErr error = errors.New("kubudget violations found")
 
 // Rule inspects a single manifest (and its extracted pod spec, if any) and
 // returns zero or more findings. Implementations should be pure/stateless —
