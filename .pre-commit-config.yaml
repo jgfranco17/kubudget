@@ -8,6 +8,7 @@ repos:
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: check-yaml
+        exclude: ^resources/
       - id: check-added-large-files
       - id: check-merge-conflict
       - id: detect-private-key
@@ -28,6 +29,7 @@ repos:
       - id: codespell
         args: [-w]
         files: ^.*\.(md|py|jinja|yaml|yml|sh|feature)$
+        exclude: ^resources/
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
     rev: v0.45.0

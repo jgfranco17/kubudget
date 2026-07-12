@@ -1,0 +1,65 @@
+---
+# doc 0: triggers COST001 (ERROR) only — requests set, limits missing.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-limits-set
+  namespace: ml-team
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: worker
+          image: registry.internal/worker:v1.4.2
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+---
+# doc 1: triggers COST002 (ERROR) only — GPU request/limit mismatch.
+# cpu/memory requests+limits both set, image pinned, so no other rule fires.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-mismatch
+  namespace: ml-team
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: trainer
+          image: registry.internal/trainer:v2.1.0
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "2"
+              memory: 4Gi
+              nvidia.com/gpu: "2"
+---
+# doc 2: triggers COST003 (WARN) only — mutable :latest tag.
+# requests+limits both fully set so COST001 stays quiet, no GPU resources so
+# COST002 stays quiet.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: floating-tag
+  namespace: ml-team
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: preprocess
+          image: registry.internal/preprocess:latest
+          resources:
+            requests:
+              cpu: "500m"
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi

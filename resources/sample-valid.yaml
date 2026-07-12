@@ -1,0 +1,31 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: training-worker
+  namespace: ml-team
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+        - name: worker
+          image: registry.internal/train-worker:latest
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: 8Gi
+              nvidia.com/gpu: "2"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: preprocess-job
+spec:
+  containers:
+    - name: preprocess
+      image: registry.internal/preprocess

@@ -18,7 +18,7 @@ kubudget *args:
 # Run all BDD tests
 test:
     @echo "Running unit tests!"
-    go clean -testcache
+    @go clean -testcache
     go test -cover ./...
 
 # Build the binary
