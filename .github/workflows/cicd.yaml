@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run setup
         uses: ./.github/actions/setup-workspace
@@ -52,13 +52,13 @@ jobs:
           go clean -testcache
           go test -v -cover -race ./...
 
-  build:
-    name: Build
+  integration:
+    name: Run integration tests
     runs-on: ubuntu-latest
     needs: test
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run setup
         uses: ./.github/actions/setup-workspace
@@ -68,6 +68,10 @@ jobs:
           just tidy
           just build
 
-      - name: Run binary
+      - name: Verify binary build
         run: |
           ./kubudget --help
+
+      - name: Verify binary build
+        run: |
+          ./kubudget validate resources/sample-valid.yaml
