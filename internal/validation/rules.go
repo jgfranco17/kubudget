@@ -1,6 +1,9 @@
 package validation
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 type Severity string
 
@@ -19,6 +22,12 @@ type Finding struct {
 	Message   string
 }
 
+func (f Finding) String() string {
+	return fmt.Sprintf("[%s][%s] %s", f.Severity, f.RuleID, f.Message)
+}
+
+var ViolationErr error = errors.New("kubudget validation err")
+
 // Rule inspects a single manifest (and its extracted pod spec, if any) and
 // returns zero or more findings. Implementations should be pure/stateless —
 // the runner calls Check once per manifest, in registration order.
@@ -34,10 +43,6 @@ type Rule interface {
 // results are deterministic run-to-run.
 type RuleSet struct {
 	rules []Rule
-}
-
-func NewRuleSet(rules ...Rule) *RuleSet {
-	return &RuleSet{rules: rules}
 }
 
 func (r *RuleSet) Register(rule Rule) {

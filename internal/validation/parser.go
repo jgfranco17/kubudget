@@ -2,6 +2,7 @@ package validation
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -11,23 +12,22 @@ import (
 
 // ParseFile splits a multi-document YAML file (--- separated) and decodes each
 // document into a Manifest. Empty documents and documents with no Kind are skipped.
-func ParseFile(filename string, r io.Reader) ([]Manifest, error) {
+func ParseFile(r io.Reader) ([]Manifest, error) {
 	var manifests []Manifest
 	dec := yaml.NewDecoder(bufio.NewReader(r))
 
 	for i := 0; ; i++ {
 		var m Manifest
 		err := dec.Decode(&m)
-		if err == io.EOF {
-			break
-		}
 		if err != nil {
-			return manifests, fmt.Errorf("%s: doc %d: %w", filename, i, err)
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			return manifests, fmt.Errorf("doc %d: %w", i, err)
 		}
 		if strings.TrimSpace(m.Kind) == "" {
 			continue // blank doc, or a doc that's just comments
 		}
-		m.SourceFile = filename
 		m.DocIndex = i
 		manifests = append(manifests, m)
 	}
