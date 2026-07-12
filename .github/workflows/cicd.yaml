@@ -26,7 +26,7 @@ jobs:
       - name: Install linters
         run: |
           pip install --upgrade pip
-          pip install pre-commit==3.5.0
+          pip install pre-commit==3.8.0
 
       - name: Install dependencies
         run: |
