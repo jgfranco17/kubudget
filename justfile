@@ -1,4 +1,4 @@
-# Devops: Development scripts
+# Kubudget: Development scripts
 
 INSTALL_PATH := "$HOME/.local"
 
@@ -12,7 +12,7 @@ tidy:
     @echo "All modules synced, Go workspace ready!"
 
 # CLI local run wrapper
-devops *args:
+kubudget *args:
     @go run . {{ args }}
 
 # Run all BDD tests
@@ -37,29 +37,29 @@ build:
         *) echo "Error: Unsupported architecture (${ENV_ARCH})"; exit 1 ;;
     esac
 
-    echo "Building devops for ${OS}/${ARCH}..."
+    echo "Building kubudget for ${OS}/${ARCH}..."
     go mod download all
-    CGO_ENABLED=0 GOOS="${OS}" GOARCH="${ARCH}" go build -o ./devops .
-    echo "Built binary for devops successfully!"
+    CGO_ENABLED=0 GOOS="${OS}" GOARCH="${ARCH}" go build -o ./kubudget .
+    echo "Built binary for kubudget successfully!"
 
 # Install the binary locally
 install-local: build
     #!/usr/bin/env bash
     set -eux
-    echo "Installing devops locally..."
-    BIN_PATH="{{ INSTALL_PATH }}/bin/devops"
-    cp ./devops "${BIN_PATH}"
+    echo "Installing kubudget locally..."
+    BIN_PATH="{{ INSTALL_PATH }}/bin/kubudget"
+    cp ./kubudget "${BIN_PATH}"
     chmod +x "${BIN_PATH}"
-    echo "Installed devops locally!"
+    echo "Installed kubudget locally!"
 
 # Remove the local binary
 uninstall-local:
     #!/usr/bin/env bash
     set -eux
-    echo "Uninstalling devops..."
-    BIN_PATH="{{ INSTALL_PATH }}/bin/devops"
+    echo "Uninstalling kubudget..."
+    BIN_PATH="{{ INSTALL_PATH }}/bin/kubudget"
     rm "${BIN_PATH}"
-    echo "Uninstalled devops!"
+    echo "Uninstalled kubudget!"
 
 # Update the project dependencies
 update-deps:

@@ -23,7 +23,7 @@ site/
 .idea
 .DS_Store
 node_modules
-devops
+kubudget
 
 # Go workspace
 go.work

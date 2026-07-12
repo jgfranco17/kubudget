@@ -70,4 +70,4 @@ jobs:
 
       - name: Run binary
         run: |
-          ./devops --help
+          ./kubudget --help
