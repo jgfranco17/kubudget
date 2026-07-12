@@ -1,5 +1,7 @@
 package validation
 
+import "fmt"
+
 type Severity string
 
 const (
@@ -28,25 +30,62 @@ type Rule interface {
 	Check(m *Manifest, pod *PodSpec, hasPod bool) []Finding
 }
 
-// Registry is an ordered set of rules. Ordering is preserved in output so
+// RuleSet is an ordered set of rules. Ordering is preserved in output so
 // results are deterministic run-to-run.
-type Registry struct {
+type RuleSet struct {
 	rules []Rule
 }
 
-func NewRegistry(rules ...Rule) *Registry {
-	return &Registry{rules: rules}
+func NewRuleSet(rules ...Rule) *RuleSet {
+	return &RuleSet{rules: rules}
 }
 
-func (r *Registry) Register(rule Rule) {
+func (r *RuleSet) Register(rule Rule) {
 	r.rules = append(r.rules, rule)
 }
 
-func (r *Registry) Run(m *Manifest) []Finding {
+func (r *RuleSet) Run(m *Manifest) []Finding {
 	pod, hasPod := ExtractPodSpec(m)
 	var findings []Finding
 	for _, rule := range r.rules {
 		findings = append(findings, rule.Check(m, pod, hasPod)...)
+	}
+	return findings
+}
+
+// MissingLimitsRule flags containers with no resources.limits set at all.
+// Unbounded containers can starve nodes and defeat scheduler bin-packing —
+// especially costly on shared training/inference node pools.
+type MissingLimitsRule struct{}
+
+func (mlr *MissingLimitsRule) Identity() string { return "COST001" }
+
+func (mlr *MissingLimitsRule) Check(m *Manifest, pod *PodSpec, hasPod bool) []Finding {
+	if !hasPod {
+		return nil
+	}
+	var findings []Finding
+	for _, c := range pod.Containers {
+		if len(c.Limits) == 0 {
+			findings = append(findings, Finding{
+				RuleID:    mlr.Identity(),
+				Severity:  SeverityError,
+				Kind:      m.Kind,
+				Namespace: m.Metadata.Namespace,
+				Name:      m.Metadata.Name,
+				Message:   fmt.Sprintf("container %q has no resources.limits set", c.Name),
+			})
+		}
+		if len(c.Requests) == 0 {
+			findings = append(findings, Finding{
+				RuleID:    mlr.Identity(),
+				Severity:  SeverityWarn,
+				Kind:      m.Kind,
+				Namespace: m.Metadata.Namespace,
+				Name:      m.Metadata.Name,
+				Message:   fmt.Sprintf("container %q has no resources.requests set", c.Name),
+			})
+		}
 	}
 	return findings
 }
